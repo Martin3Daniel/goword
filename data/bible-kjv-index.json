@@ -1,0 +1,338 @@
+{
+  "translation": "King James Version (public domain, 1769)",
+  "totalBooks": 66,
+  "totalChapters": 1189,
+  "totalVerses": 31102,
+  "books": [
+    {
+      "key": "genesis",
+      "name": "Genesis",
+      "chapters": 50
+    },
+    {
+      "key": "exodus",
+      "name": "Exodus",
+      "chapters": 40
+    },
+    {
+      "key": "leviticus",
+      "name": "Leviticus",
+      "chapters": 27
+    },
+    {
+      "key": "numbers",
+      "name": "Numbers",
+      "chapters": 36
+    },
+    {
+      "key": "deuteronomy",
+      "name": "Deuteronomy",
+      "chapters": 34
+    },
+    {
+      "key": "joshua",
+      "name": "Joshua",
+      "chapters": 24
+    },
+    {
+      "key": "judges",
+      "name": "Judges",
+      "chapters": 21
+    },
+    {
+      "key": "ruth",
+      "name": "Ruth",
+      "chapters": 4
+    },
+    {
+      "key": "1samuel",
+      "name": "1 Samuel",
+      "chapters": 31
+    },
+    {
+      "key": "2samuel",
+      "name": "2 Samuel",
+      "chapters": 24
+    },
+    {
+      "key": "1kings",
+      "name": "1 Kings",
+      "chapters": 22
+    },
+    {
+      "key": "2kings",
+      "name": "2 Kings",
+      "chapters": 25
+    },
+    {
+      "key": "1chronicles",
+      "name": "1 Chronicles",
+      "chapters": 29
+    },
+    {
+      "key": "2chronicles",
+      "name": "2 Chronicles",
+      "chapters": 36
+    },
+    {
+      "key": "ezra",
+      "name": "Ezra",
+      "chapters": 10
+    },
+    {
+      "key": "nehemiah",
+      "name": "Nehemiah",
+      "chapters": 13
+    },
+    {
+      "key": "esther",
+      "name": "Esther",
+      "chapters": 10
+    },
+    {
+      "key": "job",
+      "name": "Job",
+      "chapters": 42
+    },
+    {
+      "key": "psalms",
+      "name": "Psalms",
+      "chapters": 150
+    },
+    {
+      "key": "proverbs",
+      "name": "Proverbs",
+      "chapters": 31
+    },
+    {
+      "key": "ecclesiastes",
+      "name": "Ecclesiastes",
+      "chapters": 12
+    },
+    {
+      "key": "songofsolomon",
+      "name": "Song of Solomon",
+      "chapters": 8
+    },
+    {
+      "key": "isaiah",
+      "name": "Isaiah",
+      "chapters": 66
+    },
+    {
+      "key": "jeremiah",
+      "name": "Jeremiah",
+      "chapters": 52
+    },
+    {
+      "key": "lamentations",
+      "name": "Lamentations",
+      "chapters": 5
+    },
+    {
+      "key": "ezekiel",
+      "name": "Ezekiel",
+      "chapters": 48
+    },
+    {
+      "key": "daniel",
+      "name": "Daniel",
+      "chapters": 12
+    },
+    {
+      "key": "hosea",
+      "name": "Hosea",
+      "chapters": 14
+    },
+    {
+      "key": "joel",
+      "name": "Joel",
+      "chapters": 3
+    },
+    {
+      "key": "amos",
+      "name": "Amos",
+      "chapters": 9
+    },
+    {
+      "key": "obadiah",
+      "name": "Obadiah",
+      "chapters": 1
+    },
+    {
+      "key": "jonah",
+      "name": "Jonah",
+      "chapters": 4
+    },
+    {
+      "key": "micah",
+      "name": "Micah",
+      "chapters": 7
+    },
+    {
+      "key": "nahum",
+      "name": "Nahum",
+      "chapters": 3
+    },
+    {
+      "key": "habakkuk",
+      "name": "Habakkuk",
+      "chapters": 3
+    },
+    {
+      "key": "zephaniah",
+      "name": "Zephaniah",
+      "chapters": 3
+    },
+    {
+      "key": "haggai",
+      "name": "Haggai",
+      "chapters": 2
+    },
+    {
+      "key": "zechariah",
+      "name": "Zechariah",
+      "chapters": 14
+    },
+    {
+      "key": "malachi",
+      "name": "Malachi",
+      "chapters": 4
+    },
+    {
+      "key": "matthew",
+      "name": "Matthew",
+      "chapters": 28
+    },
+    {
+      "key": "mark",
+      "name": "Mark",
+      "chapters": 16
+    },
+    {
+      "key": "luke",
+      "name": "Luke",
+      "chapters": 24
+    },
+    {
+      "key": "john",
+      "name": "John",
+      "chapters": 21
+    },
+    {
+      "key": "acts",
+      "name": "Acts",
+      "chapters": 28
+    },
+    {
+      "key": "romans",
+      "name": "Romans",
+      "chapters": 16
+    },
+    {
+      "key": "1corinthians",
+      "name": "1 Corinthians",
+      "chapters": 16
+    },
+    {
+      "key": "2corinthians",
+      "name": "2 Corinthians",
+      "chapters": 13
+    },
+    {
+      "key": "galatians",
+      "name": "Galatians",
+      "chapters": 6
+    },
+    {
+      "key": "ephesians",
+      "name": "Ephesians",
+      "chapters": 6
+    },
+    {
+      "key": "philippians",
+      "name": "Philippians",
+      "chapters": 4
+    },
+    {
+      "key": "colossians",
+      "name": "Colossians",
+      "chapters": 4
+    },
+    {
+      "key": "1thessalonians",
+      "name": "1 Thessalonians",
+      "chapters": 5
+    },
+    {
+      "key": "2thessalonians",
+      "name": "2 Thessalonians",
+      "chapters": 3
+    },
+    {
+      "key": "1timothy",
+      "name": "1 Timothy",
+      "chapters": 6
+    },
+    {
+      "key": "2timothy",
+      "name": "2 Timothy",
+      "chapters": 4
+    },
+    {
+      "key": "titus",
+      "name": "Titus",
+      "chapters": 3
+    },
+    {
+      "key": "philemon",
+      "name": "Philemon",
+      "chapters": 1
+    },
+    {
+      "key": "hebrews",
+      "name": "Hebrews",
+      "chapters": 13
+    },
+    {
+      "key": "james",
+      "name": "James",
+      "chapters": 5
+    },
+    {
+      "key": "1peter",
+      "name": "1 Peter",
+      "chapters": 5
+    },
+    {
+      "key": "2peter",
+      "name": "2 Peter",
+      "chapters": 3
+    },
+    {
+      "key": "1john",
+      "name": "1 John",
+      "chapters": 5
+    },
+    {
+      "key": "2john",
+      "name": "2 John",
+      "chapters": 1
+    },
+    {
+      "key": "3john",
+      "name": "3 John",
+      "chapters": 1
+    },
+    {
+      "key": "jude",
+      "name": "Jude",
+      "chapters": 1
+    },
+    {
+      "key": "revelation",
+      "name": "Revelation",
+      "chapters": 22
+    }
+  ]
+}
