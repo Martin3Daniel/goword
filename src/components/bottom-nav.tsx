@@ -3,17 +3,17 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  CalendarDays,
-  History,
-  LibraryBig,
-  Settings2,
+  BookOpen,
+  Clock,
+  SlidersHorizontal,
+  Sun,
 } from 'lucide-react';
 
 const tabs = [
-  { href: '/today', label: 'Today', icon: CalendarDays },
-  { href: '/learns', label: 'Learns Log', icon: LibraryBig, ariaLabel: 'Learns Log' },
-  { href: '/history', label: 'History', icon: History },
-  { href: '/settings', label: 'Settings', icon: Settings2 },
+  { href: '/today', label: 'Today', icon: Sun },
+  { href: '/learns', label: 'Learns Log', icon: BookOpen, ariaLabel: 'Learns Log' },
+  { href: '/history', label: 'History', icon: Clock },
+  { href: '/settings', label: 'Settings', icon: SlidersHorizontal },
 ];
 
 export default function BottomNav() {
@@ -34,7 +34,7 @@ export default function BottomNav() {
             aria-current={active ? 'page' : undefined}
             aria-label={ariaLabel ?? label}
           >
-            <Icon aria-hidden="true" />
+            <Icon aria-hidden="true" size={22} strokeWidth={1.8} />
             <span>{label}</span>
           </Link>
         );
