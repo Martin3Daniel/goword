@@ -1,7 +1,8 @@
 ﻿'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   BookOpen,
   HardDriveDownload,
@@ -16,27 +17,12 @@ import TopBar from '@/components/top-bar';
 import BottomNav from '@/components/bottom-nav';
 
 export default function SettingsPage() {
-  const { user, db, updateUser } = useAuth();
+  const { user, db, updateUser, pendingCount, signOut } = useAuth();
+  const router = useRouter();
   const [picker, setPicker] = useState(false);
   const [startBook, setStartBook] = useState<number | null>(null);
   const [startChapter, setStartChapter] = useState<number | null>(null);
-  const [pending, setPending] = useState(0);
-
-  useEffect(() => {
-    if (!db) return;
-    let cancelled = false;
-    db.sync_queue
-      .count()
-      .then((count) => {
-        if (!cancelled) setPending(count);
-      })
-      .catch(() => {
-        if (!cancelled) setPending(0);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [db]);
+  const [signingOut, setSigningOut] = useState(false);
 
   if (!user || !db) return null;
 
@@ -92,9 +78,16 @@ export default function SettingsPage() {
   }, [updateUser, startBook, startChapter]);
 
   const signout = useCallback(async () => {
-    if (pending > 0 && !confirm('You have unsynced entries. Sign out anyway?')) return;
-    window.location.reload();
-  }, [pending]);
+    if (pendingCount > 0 && !window.confirm('You have unsynced entries. Clear them and sign out?')) return;
+    setSigningOut(true);
+    const result = await signOut(pendingCount > 0 ? { clearQueue: true } : {});
+    if (!result.ok) {
+      setSigningOut(false);
+      window.alert(result.message ?? 'Could not sign out.');
+      return;
+    }
+    router.replace('/login');
+  }, [pendingCount, signOut, router]);
 
   return (
     <div className="app-shell">
@@ -288,8 +281,10 @@ export default function SettingsPage() {
           className="btn btn--secondary btn--block"
           style={{ marginTop: 14, color: 'var(--destructive)', borderColor: 'color-mix(in srgb, var(--destructive) 35%, var(--border))' }}
           onClick={signout}
+          disabled={signingOut}
         >
-          <RotateCcw size={16} aria-hidden="true" /> Sign out
+          <RotateCcw size={16} aria-hidden="true" />
+          {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
       </section>
 

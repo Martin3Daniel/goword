@@ -41,7 +41,7 @@ export function parseChapterRef(ref: string): { book: string; chapter: number } 
 }
 
 async function fetchBookBook(key: string): Promise<Record<string, string[]>> {
-  const res = await fetch(`/data/bible/${encodeURIComponent(key)}.json`, {
+  const res = await fetch(`/bible/${encodeURIComponent(key)}.json`, {
     cache: 'force-cache',
   });
   if (!res.ok) throw new BibleUnavailableError();

@@ -1,4 +1,4 @@
-/** Generated from public/data/bible/index.json (KJV, public domain). */
+/** Generated from public/bible/index.json (KJV, public domain). */
 export interface BibleBookMeta { key: string; name: string; chapters: number; }
 
 export const BIBLE_BOOKS: BibleBookMeta[] = [

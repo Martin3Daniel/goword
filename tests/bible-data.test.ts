@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dataDir = path.join(process.cwd(), 'public/data/bible');
+const dataDir = path.join(process.cwd(), 'public/bible');
 
 describe('bible data', () => {
   it('contains all 66 books with Genesis through Revelation', () => {

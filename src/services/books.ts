@@ -116,3 +116,10 @@ export function humanBookName(key: string): string {
 export function refForBookKey(bookKey: string, chapter: number): string {
   return `${humanBookName(bookKey)} ${chapter}`;
 }
+
+export function planPositionFromRef(ref: string): PlanPosition | null {
+  const parsed = parseRef(ref);
+  const index = BOOKS.findIndex((book) => bookKeyFor(book.name) === parsed.bookKey);
+  if (index < 0) return null;
+  return { book: index, chapter: parsed.chapter };
+}

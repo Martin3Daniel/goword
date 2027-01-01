@@ -2,6 +2,36 @@
 
 import Link from 'next/link';
 import { ArrowLeft, Sparkles } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+
+function SyncBadge() {
+  const { syncState, pendingCount, syncError } = useAuth();
+  const label =
+    syncState === 'syncing'
+      ? 'Syncing'
+      : syncState === 'offline'
+        ? 'Offline'
+        : pendingCount > 0
+          ? `${pendingCount} queued`
+          : syncState === 'error'
+            ? 'Sync error'
+            : 'Synced';
+  const tone =
+    syncState === 'offline'
+      ? 'badge--warn'
+      : syncState === 'error'
+        ? 'badge--red'
+        : pendingCount > 0 || syncState === 'syncing'
+          ? 'badge--gold'
+          : 'badge--green';
+
+  return (
+    <span className={`badge ${tone}`} title={syncError ?? undefined}>
+      <span className={`sync-dot sync-dot--${tone === 'badge--green' ? 'synced' : tone === 'badge--gold' ? 'pending' : 'pending'}`} aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
 
 interface TopBarProps {
   title: string;
@@ -34,6 +64,7 @@ export default function TopBar({ title, subtitle, backHref, action }: TopBarProp
         </div>
         {subtitle ? <div className="topbar__subtitle">{subtitle}</div> : null}
       </div>
+      <SyncBadge />
       {action}
     </header>
   );

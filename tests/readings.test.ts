@@ -19,6 +19,7 @@ function log(over: Partial<DbReadingLog>): DbReadingLog {
 }
 
 function fakeDb(logs: DbReadingLog[]) {
+  const queue: Array<Record<string, unknown>> = [];
   return {
     reading_logs: {
       where: (_field: string) => ({
@@ -31,6 +32,19 @@ function fakeDb(logs: DbReadingLog[]) {
         if (i >= 0) logs[i] = l;
         else logs.push(l);
       },
+      get: async (id: string) => logs.find((x) => x.id === id),
+    },
+    sync_queue: {
+      get: async (id: string) => queue.find((entry) => entry.id === id),
+      put: async (entry: Record<string, unknown>) => {
+        const i = queue.findIndex((x) => x.id === entry.id);
+        if (i >= 0) queue[i] = entry;
+        else queue.push(entry);
+      },
+    },
+    transaction: async (...args: unknown[]) => {
+      const fn = args[args.length - 1] as () => Promise<unknown>;
+      return fn();
     },
   } as any;
 }

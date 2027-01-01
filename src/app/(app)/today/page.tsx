@@ -25,6 +25,7 @@ import {
 import { advancePlan } from '@/services/books';
 import { ensureCompiledNote } from '@/services/learns';
 import type { DbReadingLog } from '@/db/local';
+import { recordReadingLog } from '@/db/repositories';
 import TopBar from '@/components/top-bar';
 import BottomNav from '@/components/bottom-nav';
 import StreakHero, { type WeekDay } from '@/components/streak-hero';
@@ -76,16 +77,15 @@ export default function TodayPage() {
       advancePlan,
     });
     if (newLogs.length) {
-      const now = new Date().toISOString();
-      await db.reading_logs.bulkAdd(
-        newLogs.map((l) => ({
-          ...l,
+      for (const log of newLogs) {
+        await recordReadingLog(db, {
+          ...log,
           completed_at: null,
-          id: `log-${user.id}-${l.target_date}-${l.book_chapter_ref}`,
-          updated_at: now,
-          sync_state: 'queued' as const,
-        })),
-      );
+          id: `log-${user.id}-${log.target_date}-${log.book_chapter_ref}`,
+          updated_at: new Date().toISOString(),
+          sync_state: 'queued',
+        });
+      }
       await updateUser(nextUser);
       const fresh = await db.reading_logs.where('user_id').equals(user.id).toArray();
       setAllLogs(fresh);
@@ -136,9 +136,8 @@ export default function TodayPage() {
         status: checked ? 'completed' : 'pending',
         completed_at: checked ? now : null,
         updated_at: now,
-        sync_state: 'queued',
       };
-      await db.reading_logs.put(next);
+      await recordReadingLog(db, next);
       const fresh = await db.reading_logs.where('user_id').equals(user.id).toArray();
       setAllLogs(fresh);
       setLogs(fresh.filter((l) => l.target_date === today));
@@ -170,9 +169,8 @@ export default function TodayPage() {
     const goal = user.daily_goal_count || 1;
     const { assigned, position } = advancePlan(user.plan_position || { book: 0, chapter: 1 }, goal);
     const scheduled = addDays(today, 1);
-    const now = new Date().toISOString();
-    await db.reading_logs.bulkAdd(
-      assigned.map((ref) => ({
+    for (const ref of assigned) {
+      await recordReadingLog(db, {
         id: `log-ra-${user.id}-${scheduled}-${ref}`,
         user_id: user.id,
         target_date: scheduled,
@@ -181,10 +179,10 @@ export default function TodayPage() {
         required_multiplier: 1,
         status: 'pending',
         completed_at: null,
-        updated_at: now,
-        sync_state: 'queued' as const,
-      })),
-    );
+        updated_at: new Date().toISOString(),
+        sync_state: 'queued',
+      });
+    }
     await updateUser({ plan_position: position });
     setNotice(`Next batch scheduled for ${scheduled}.`);
     await refresh();

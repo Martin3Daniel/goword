@@ -15,6 +15,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { deleteNote, recordNote, updateNote } from '@/db/repositories';
 import { localDateKey } from '@/services/streak';
 import { filterTranscript } from '@/services/voiceFilter';
 import { refToParts, ensureCompiledNote, groupLearnsByBatch, batchIdFor, copyText, type BatchGroup } from '@/services/learns';
@@ -38,7 +39,7 @@ export default function LearnsPage() {
   const searchParams = useSearchParams();
   const refParam = searchParams.get('ref');
   const batchParam = searchParams.get('batch');
-  const { user, db } = useAuth();
+  const { user, db, syncNow } = useAuth();
 
   const [today, setToday] = useState('');
   const [todayLogs, setTodayLogs] = useState<any[]>([]);
@@ -167,10 +168,11 @@ export default function LearnsPage() {
         sync_state: 'queued',
       };
 
-      await db.notes.add(note);
+      await recordNote(db, note);
       setText('');
       setRawTranscript('');
       await load();
+      void syncNow();
       setSaving(false);
       setNotice('Learn saved and linked to its chapter or batch.');
     },
@@ -192,21 +194,21 @@ export default function LearnsPage() {
       if (!user || !db) return;
       if (note.is_compiled) return;
       if (!window.confirm('Delete this Learn?')) return;
-      await db.notes.delete(note.id);
+      await deleteNote(db, note.id);
       await load();
+      void syncNow();
     },
     [user, db, load],
   );
 
   const handleEditSave = useCallback(async () => {
     if (!user || !db || !editingId) return;
-    const updated = await db.notes.update(editingId, {
+    const updated = await updateNote(db, editingId, {
       filtered_text: editText.trim(),
-      updated_at: new Date().toISOString(),
-      sync_state: 'queued',
     });
     if (updated) {
       await load();
+      void syncNow();
       setEditingId(null);
       setEditText('');
     }

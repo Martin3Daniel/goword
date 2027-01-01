@@ -1,4 +1,5 @@
-import type { DbReadingLog, DbUser } from '@/db/local';
+import type { DbReadingLog, GoWordDb } from '@/db/local';
+import { recordReadingLog } from '@/db/repositories';
 import { processCompletion, type UserLike } from './streak';
 
 export interface MarkReadResult {
@@ -17,7 +18,7 @@ export interface MarkReadResult {
  * show a clear state instead of silently mutating the plan.
  */
 export async function markChapterRead(
-  db: { reading_logs: any },
+  db: GoWordDb,
   user: UserLike,
   ref: string,
   today: string,
@@ -43,11 +44,11 @@ export async function markChapterRead(
       : l,
   );
 
-  await db.reading_logs.put(updated[index]);
+  const saved = await recordReadingLog(db, updated[index]);
   const result = processCompletion({ user, logs: updated, today });
 
   return {
-    log: updated[index],
+    log: saved,
     user: result.user,
     dayComplete: result.dayComplete,
     streakAdvanced: result.streakAdvanced,
@@ -58,7 +59,7 @@ export async function markChapterRead(
 }
 
 export async function unmarkChapterRead(
-  db: { reading_logs: any },
+  db: GoWordDb,
   user: UserLike,
   ref: string,
   today: string,
@@ -70,8 +71,6 @@ export async function unmarkChapterRead(
   if (!log) throw new Error('Chapter not found for today.');
   const now = new Date().toISOString();
   const updated = { ...log, status: 'pending' as const, completed_at: null, updated_at: now, sync_state: 'queued' as const };
-  await db.reading_logs.put(updated);
-
-  await db.reading_logs.put(updated);
+  await recordReadingLog(db, updated);
   return updated;
 }

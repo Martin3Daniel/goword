@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const src = 'C:/Users/Admin/goword-static-backup/data/bible-kjv.json';
-const outDir = path.resolve('public/data/bible');
+const outDir = path.resolve('public/bible');
 fs.mkdirSync(outDir, { recursive: true });
 
 const bible = JSON.parse(fs.readFileSync(src, 'utf8'));

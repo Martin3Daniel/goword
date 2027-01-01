@@ -2,6 +2,7 @@
 import { Literata, Plus_Jakarta_Sans } from 'next/font/google';
 import { AuthProvider } from '@/lib/auth-context';
 import ThemeInit from '@/components/theme-init';
+import ServiceWorkerRegister from '@/components/service-worker-register';
 import './globals.css';
 
 const sans = Plus_Jakarta_Sans({
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ThemeInit />
         <AuthProvider>{children}</AuthProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );
