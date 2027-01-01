@@ -1,4 +1,4 @@
-const CACHE = 'goword-v1';
+const CACHE = 'goword-v2';
 const OFFLINE_URL = '/offline';
 
 self.addEventListener('install', (event) => {
@@ -25,6 +25,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (
+    url.pathname.startsWith('/updates/') ||
+    url.pathname.startsWith('/downloads/')
+  ) {
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

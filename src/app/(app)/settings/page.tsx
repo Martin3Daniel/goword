@@ -1,20 +1,33 @@
 ﻿'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen,
+  Download,
   HardDriveDownload,
   Palette,
+  RefreshCw,
   RotateCcw,
+  Smartphone,
   Sparkles,
   Type,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import {
+  applyPendingUpdate,
+  checkForUpdates,
+  getNativeVersion,
+  isNative,
+} from '@/lib/ota';
 import { allBooks } from '@/services/books';
 import TopBar from '@/components/top-bar';
 import BottomNav from '@/components/bottom-nav';
+
+const subscribeToNative = () => () => {};
+const getNativeSnapshot = () => isNative();
+const getServerNativeSnapshot = () => false;
 
 export default function SettingsPage() {
   const { user, db, updatePlan, pendingCount, signOut } = useAuth();
@@ -24,14 +37,52 @@ export default function SettingsPage() {
   const [startChapter, setStartChapter] = useState<number | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [otaVersion, setOtaVersion] = useState('');
+  const [otaState, setOtaState] = useState<'idle' | 'checking' | 'ready' | 'up-to-date' | 'error'>('idle');
+  const [otaBusy, setOtaBusy] = useState(false);
+  const native = useSyncExternalStore(
+    subscribeToNative,
+    getNativeSnapshot,
+    getServerNativeSnapshot,
+  );
 
-  if (!user || !db) return null;
+  useEffect(() => {
+    if (!native) return;
+    getNativeVersion().then((version) => setOtaVersion(version));
+  }, [native]);
+
+  const runOtaCheck = useCallback(async () => {
+    setOtaBusy(true);
+    setOtaState('checking');
+    try {
+      const result = await checkForUpdates();
+      if (result.state === 'ready') {
+        setOtaState('ready');
+        setNotice(
+          `Update ${result.update?.version ?? ''} downloaded. Restart GoWord to apply it.`,
+        );
+      } else if (result.state === 'up-to-date') {
+        setOtaState('up-to-date');
+        setNotice('You are on the latest version.');
+      } else if (result.state === 'web') {
+        setOtaState('idle');
+        setNotice('OTA updates are available in the Android app.');
+      } else {
+        setOtaState('error');
+        setNotice('Could not check for updates. Try again when you have a connection.');
+      }
+    } finally {
+      setOtaBusy(false);
+    }
+  }, []);
+
+  const restartOta = useCallback(async () => {
+    const applied = await applyPendingUpdate();
+    if (!applied) setNotice('No downloaded update is waiting. Check for updates again.');
+  }, []);
 
   const books = allBooks();
   const goalOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const currentStartBook = user.startBook ?? user.plan_position?.book ?? 0;
-  const currentStartChapter = user.startChapter ?? user.plan_position?.chapter ?? 1;
-  const currentRef = refForDisplay(currentStartBook, currentStartChapter);
 
   const handleGoalChange = useCallback(
     async (value: string) => {
@@ -71,12 +122,12 @@ export default function SettingsPage() {
   const togglePicker = useCallback(() => {
     setPicker((open) => {
       if (!open) {
-        setStartBook(user.startBook ?? user.plan_position?.book ?? 0);
-        setStartChapter(user.startChapter ?? user.plan_position?.chapter ?? 1);
+        setStartBook(user?.startBook ?? user?.plan_position?.book ?? 0);
+        setStartChapter(user?.startChapter ?? user?.plan_position?.chapter ?? 1);
       }
       return !open;
     });
-  }, [user.startBook, user.startChapter, user.plan_position]);
+  }, [user?.startBook, user?.startChapter, user?.plan_position]);
 
   const confirmStart = useCallback(async () => {
     if (startBook === null || startChapter === null) return;
@@ -98,6 +149,12 @@ export default function SettingsPage() {
     }
     router.replace('/login');
   }, [pendingCount, signOut, router]);
+
+  if (!user || !db) return null;
+
+  const currentStartBook = user.startBook ?? user.plan_position?.book ?? 0;
+  const currentStartChapter = user.startChapter ?? user.plan_position?.chapter ?? 1;
+  const currentRef = refForDisplay(currentStartBook, currentStartChapter);
 
   return (
     <div className="app-shell">
@@ -283,6 +340,67 @@ export default function SettingsPage() {
             </div>
           </div>
         ) : null}
+      </section>
+
+      <section className="card card__body" style={{ marginBottom: 18 }}>
+        <div className="card__head">
+          <div>
+            <h2 className="card__title">Updates & install</h2>
+            <p className="card__meta">
+              {native
+                ? 'Get the latest web bundle without visiting the store.'
+                : 'Download the Android app, then enable in-app updates.'}
+            </p>
+          </div>
+          <Smartphone size={20} aria-hidden="true" style={{ color: 'var(--muted)' }} />
+        </div>
+
+        <div className="row" style={{ gap: 10, alignItems: 'center' }}>
+          <span className="tiny muted">Current app version</span>
+          <strong style={{ fontSize: 14 }}>
+            {native ? otaVersion || '—' : 'Web build'}
+          </strong>
+        </div>
+
+        {native ? (
+          <button
+            type="button"
+            className="btn btn--secondary btn--block"
+            style={{ marginTop: 14 }}
+            onClick={runOtaCheck}
+            disabled={otaBusy}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {otaBusy ? 'Checking…' : otaState === 'ready' ? 'Update downloaded — restart' : 'Check for updates'}
+          </button>
+        ) : (
+          <a
+            href="/downloads/goword-latest.apk"
+            download
+            className="btn btn--primary btn--block"
+            style={{ marginTop: 14 }}
+          >
+            <Download size={16} aria-hidden="true" />
+            Download Android APK
+          </a>
+        )}
+
+        {native && otaState === 'ready' ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--block"
+            style={{ marginTop: 10 }}
+            onClick={restartOta}
+          >
+            Restart GoWord to apply update
+          </button>
+        ) : null}
+
+        <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>
+          {native
+            ? 'Updates are checked from the app’s hosted bundle list. Your local reading data is never overwritten by a web bundle.'
+            : 'The APK is the installed app shell. In the Android app, use “Check for updates” to pull new web bundles.'}
+        </p>
       </section>
 
       <section className="card card__body" style={{ marginBottom: 18 }}>
