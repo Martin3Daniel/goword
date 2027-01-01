@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  BarChart3,
   CalendarDays,
   History,
   LibraryBig,
@@ -12,7 +11,6 @@ import {
 
 const tabs = [
   { href: '/today', label: 'Today', icon: CalendarDays },
-  { href: '/tracker', label: 'Tracker', icon: BarChart3 },
   { href: '/learns', label: 'Learns Log', icon: LibraryBig, ariaLabel: 'Learns Log' },
   { href: '/history', label: 'History', icon: History },
   { href: '/settings', label: 'Settings', icon: Settings2 },

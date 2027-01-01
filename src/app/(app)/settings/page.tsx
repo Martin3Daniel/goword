@@ -17,65 +17,75 @@ import TopBar from '@/components/top-bar';
 import BottomNav from '@/components/bottom-nav';
 
 export default function SettingsPage() {
-  const { user, db, updateUser, pendingCount, signOut } = useAuth();
+  const { user, db, updatePlan, pendingCount, signOut } = useAuth();
   const router = useRouter();
   const [picker, setPicker] = useState(false);
   const [startBook, setStartBook] = useState<number | null>(null);
   const [startChapter, setStartChapter] = useState<number | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (!user || !db) return null;
 
   const books = allBooks();
   const goalOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const currentRef = refForDisplay(user.plan_position?.book ?? 0, user.plan_position?.chapter ?? 1);
+  const currentStartBook = user.startBook ?? user.plan_position?.book ?? 0;
+  const currentStartChapter = user.startChapter ?? user.plan_position?.chapter ?? 1;
+  const currentRef = refForDisplay(currentStartBook, currentStartChapter);
 
   const handleGoalChange = useCallback(
     async (value: string) => {
-      await updateUser({ daily_goal_count: parseInt(value, 10) });
+      const saved = await updatePlan({ dailyGoal: parseInt(value, 10) });
+      setNotice(
+        `Daily goal updated to ${saved.daily_goal_count} chapters/day. Today's batch was regenerated; completed history and Learns were kept.`,
+      );
     },
-    [updateUser],
+    [updatePlan],
   );
 
   const handleThemeChange = useCallback(
     async (value: string) => {
-      await updateUser({ theme: value as 'light' | 'dark' | 'system' });
+      await updatePlan({ theme: value as 'light' | 'dark' | 'system' });
     },
-    [updateUser],
+    [updatePlan],
   );
 
   const handleFontChange = useCallback(
     async (value: string) => {
       const scale = parseFloat(value);
-      await updateUser({ font_scale: scale });
+      await updatePlan({ fontScale: scale });
       if (typeof document !== 'undefined') {
         document.documentElement.style.setProperty('--font-scale', String(scale));
       }
     },
-    [updateUser],
+    [updatePlan],
   );
 
   const handleTranslationChange = useCallback(
     async (value: string) => {
-      await updateUser({ translation: value as 'kjv' | 'web' });
+      await updatePlan({ translation: value as 'kjv' | 'web' });
     },
-    [updateUser],
+    [updatePlan],
   );
 
   const togglePicker = useCallback(() => {
     setPicker((open) => {
       if (!open) {
-        setStartBook(user.plan_position?.book ?? 0);
-        setStartChapter(user.plan_position?.chapter ?? 1);
+        setStartBook(user.startBook ?? user.plan_position?.book ?? 0);
+        setStartChapter(user.startChapter ?? user.plan_position?.chapter ?? 1);
       }
       return !open;
     });
-  }, [user.plan_position]);
+  }, [user.startBook, user.startChapter, user.plan_position]);
 
   const confirmStart = useCallback(async () => {
-    await updateUser({ plan_position: { book: startBook ?? 0, chapter: startChapter ?? 1 } });
+    if (startBook === null || startChapter === null) return;
+    await updatePlan({ startBook, startChapter });
     setPicker(false);
-  }, [updateUser, startBook, startChapter]);
+    setNotice(
+      `Starting point updated to ${refForDisplay(startBook, startChapter)}. Today's batch was regenerated; completed history and Learns were kept.`,
+    );
+  }, [updatePlan, startBook, startChapter]);
 
   const signout = useCallback(async () => {
     if (pendingCount > 0 && !window.confirm('You have unsynced entries. Clear them and sign out?')) return;
@@ -96,6 +106,15 @@ export default function SettingsPage() {
         subtitle="Make GoWord fit your reading rhythm."
         action={<span className="badge">Local-first</span>}
       />
+
+      {notice ? (
+        <div className="notice" style={{ marginTop: 14 }} role="status">
+          <span>{notice}</span>
+          <Link href="/today" className="btn btn--ghost btn--sm" style={{ marginLeft: 'auto' }}>
+            Open Today
+          </Link>
+        </div>
+      ) : null}
 
       <section className="card card__body" style={{ marginBottom: 18 }}>
         <div className="card__head">
@@ -193,6 +212,13 @@ export default function SettingsPage() {
             {currentRef}
           </strong>
         </div>
+        <Link
+          href="/setup?edit=1"
+          className="small"
+          style={{ color: 'var(--accent)', textDecoration: 'underline' }}
+        >
+          Run full setup (goal, translation, font, theme)
+        </Link>
 
         <button
           className="btn btn--secondary btn--block"

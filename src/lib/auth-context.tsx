@@ -18,8 +18,15 @@ import {
   type GoWordDb,
 } from '@/db/local';
 import { recordUser } from '@/db/repositories';
-import { planPositionFromRef } from '@/services/books';
-import { refFor } from '@/services/books';
+import { planPositionFromRef, refFor } from '@/services/books';
+import {
+  normalizeUserPlan,
+  readPlanCache,
+  reconcilePlan,
+  writePlanCache,
+  type PlanPatch,
+} from '@/services/plan';
+import { localDateKey } from '@/services/streak';
 import {
   createSupabaseRemote,
   createSyncManager,
@@ -32,6 +39,8 @@ interface ProfileRow {
   daily_goal_count: number;
   timezone: string;
   start_ref: string;
+  position_ref?: string | null;
+  plan_version?: number | null;
   current_streak: number;
   longest_streak: number;
   created_at: string;
@@ -53,6 +62,7 @@ interface AuthContextValue {
   pendingCount: number;
   syncError: string | null;
   updateUser: (partial: Partial<DbUser>) => Promise<void>;
+  updatePlan: (patch: PlanPatch) => Promise<DbUser>;
   syncNow: () => Promise<void>;
   signOut: (options?: {
     force?: boolean;
@@ -70,8 +80,11 @@ export function useAuth() {
 }
 
 function profileToUser(row: ProfileRow): DbUser {
-  const plan =
+  const start =
     planPositionFromRef(row.start_ref) ?? { book: 0, chapter: 1 };
+  const current =
+    planPositionFromRef(row.position_ref ?? row.start_ref) ?? start;
+
   return {
     id: row.user_id,
     oauth_provider_id: 'supabase',
@@ -79,9 +92,12 @@ function profileToUser(row: ProfileRow): DbUser {
     timezone: row.timezone,
     daily_goal_count: row.daily_goal_count,
     start_ref: row.start_ref,
+    startBook: start.book,
+    startChapter: start.chapter,
+    planVersion: Math.max(1, Number(row.plan_version ?? 1)),
     current_streak: row.current_streak,
     longest_streak: row.longest_streak,
-    plan_position: plan,
+    plan_position: current,
     translation: row.translation === 'web' ? 'web' : 'kjv',
     font_scale: Number(row.font_scale ?? 1),
     theme: row.theme ?? 'system',
@@ -158,6 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (local && (!row || error || local.sync_state === 'queued')) {
         profile = local;
       }
+      if (profile) profile = normalizeUserPlan(profile, readPlanCache(userId));
 
       if (!profile) {
         const timezone =
@@ -184,6 +201,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         profile = profileToUser(inserted as unknown as ProfileRow);
+        profile = normalizeUserPlan(profile, readPlanCache(userId));
       }
 
       if (!active) return;
@@ -243,34 +261,107 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [clearSession, loadSession]);
 
+  const commitUser = useCallback(
+    async (next: DbUser) => {
+      const dbx = dbRef.current;
+      if (!dbx) throw new Error('Your local database is not ready.');
+      const saved = await recordUser(dbx, next);
+      userRef.current = saved;
+      setUser(saved);
+      setNeedsSetup(!saved.onboarded_at);
+      localStorage.setItem('goword.last-user', saved.id);
+      writePlanCache(saved);
+      void syncManagerRef.current?.syncNow();
+      return saved;
+    },
+    [],
+  );
+
   const updateUser = useCallback(
     async (partial: Partial<DbUser>) => {
       const current = userRef.current;
       const dbx = dbRef.current;
       if (!current || !dbx) return;
 
-      const next: DbUser = {
+      let next: DbUser = {
         ...current,
         ...partial,
         updated_at: new Date().toISOString(),
       };
-      if (partial.plan_position) {
-        next.start_ref = refFor(partial.plan_position.book, partial.plan_position.chapter);
-      }
+
       if (partial.start_ref) {
         const plan = planPositionFromRef(partial.start_ref);
-        if (plan) next.plan_position = plan;
+        if (plan) {
+          next.start_ref = partial.start_ref;
+          next.startBook = plan.book;
+          next.startChapter = plan.chapter;
+        }
       }
+
+      if (partial.startBook !== undefined || partial.startChapter !== undefined) {
+        const book = partial.startBook ?? current.startBook ?? current.plan_position.book;
+        const chapter =
+          partial.startChapter ?? current.startChapter ?? current.plan_position.chapter;
+        next.startBook = book;
+        next.startChapter = chapter;
+        next.start_ref = refFor(book, chapter);
+        if (!partial.plan_position) next.plan_position = { book, chapter };
+      }
+
+      if (partial.plan_position) next.plan_position = partial.plan_position;
       if (partial.onboarded_at) next.onboarded = true;
 
-      const saved = await recordUser(dbx, next);
-      userRef.current = saved;
-      setUser(saved);
-      setNeedsSetup(!saved.onboarded_at);
-      localStorage.setItem('goword.last-user', saved.id);
-      void syncManagerRef.current?.syncNow();
+      await commitUser(next);
     },
-    [],
+    [commitUser],
+  );
+
+  const updatePlan = useCallback(
+    async (patch: PlanPatch) => {
+      const current = userRef.current;
+      const dbx = dbRef.current;
+      if (!current || !dbx) throw new Error('Your local database is not ready.');
+
+      const startChanged =
+        patch.startBook !== undefined || patch.startChapter !== undefined;
+      const planChanged = startChanged || patch.dailyGoal !== undefined;
+      const startBook =
+        patch.startBook ?? current.startBook ?? current.plan_position.book;
+      const startChapter =
+        patch.startChapter ?? current.startChapter ?? current.plan_position.chapter;
+      const nextVersion = planChanged
+        ? (current.planVersion ?? 1) + 1
+        : (current.planVersion ?? 1);
+
+      const next: DbUser = {
+        ...current,
+        startBook,
+        startChapter,
+        start_ref: refFor(startBook, startChapter),
+        daily_goal_count: patch.dailyGoal ?? current.daily_goal_count,
+        translation: patch.translation ?? current.translation,
+        font_scale: patch.fontScale ?? current.font_scale,
+        theme: patch.theme ?? current.theme,
+        planVersion: nextVersion,
+        plan_position: startChanged
+          ? { book: startBook, chapter: startChapter }
+          : current.plan_position,
+        onboarded_at: patch.markComplete
+          ? new Date().toISOString()
+          : current.onboarded_at,
+        onboarded: patch.markComplete ? true : current.onboarded,
+      };
+
+      const saved = planChanged
+        ? await reconcilePlan(dbx, next, {
+            today: localDateKey(new Date(), current.timezone),
+            startOverride: startChanged,
+          })
+        : next;
+
+      return commitUser(saved);
+    },
+    [commitUser],
   );
 
   const syncNow = useCallback(async () => {
@@ -315,6 +406,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       pendingCount,
       syncError,
       updateUser,
+      updatePlan,
       syncNow,
       signOut,
     }),
@@ -327,6 +419,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       pendingCount,
       syncError,
       updateUser,
+      updatePlan,
       syncNow,
       signOut,
     ],

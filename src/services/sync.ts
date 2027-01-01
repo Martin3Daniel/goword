@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getMeta, setMeta, type DbNote, type DbReadingLog, type DbSyncQueue, type DbUser, type GoWordDb } from '@/db/local';
-import { planPositionFromRef } from './books';
+import { planPositionFromRef, refFor } from './books';
 
 export type SyncEntityType = 'User' | 'ReadingLog' | 'Note';
 export type SyncState = 'offline' | 'synced' | 'queued' | 'syncing' | 'error';
@@ -70,6 +70,8 @@ function userToRow(user: DbUser): Record<string, unknown> {
     daily_goal_count: user.daily_goal_count,
     timezone: user.timezone,
     start_ref: user.start_ref,
+    position_ref: refFor(user.plan_position.book, user.plan_position.chapter),
+    plan_version: user.planVersion ?? 1,
     current_streak: user.current_streak ?? 0,
     longest_streak: user.longest_streak ?? 0,
     onboarded_at: user.onboarded_at ?? null,
@@ -93,6 +95,7 @@ function readingLogToRow(log: DbReadingLog): Record<string, unknown> {
     completed_at: log.completed_at,
     updated_at: log.updated_at,
     server_updated_at: log.updated_at,
+    plan_generation: log.plan_generation ?? 0,
   };
 }
 
@@ -118,8 +121,10 @@ function noteToRow(note: DbNote): Record<string, unknown> {
 }
 
 function rowToUser(row: Record<string, any>): DbUser {
-  const plan =
+  const start =
     planPositionFromRef(String(row.start_ref ?? 'Genesis 1')) ?? { book: 0, chapter: 1 };
+  const current =
+    planPositionFromRef(String(row.position_ref ?? row.start_ref ?? 'Genesis 1')) ?? start;
   return {
     id: String(row.user_id),
     oauth_provider_id: 'supabase',
@@ -127,9 +132,12 @@ function rowToUser(row: Record<string, any>): DbUser {
     timezone: row.timezone,
     daily_goal_count: Number(row.daily_goal_count),
     start_ref: String(row.start_ref ?? 'Genesis 1'),
+    startBook: start.book,
+    startChapter: start.chapter,
+    planVersion: Math.max(1, Number(row.plan_version ?? 1)),
     current_streak: Number(row.current_streak ?? 0),
     longest_streak: Number(row.longest_streak ?? 0),
-    plan_position: plan,
+    plan_position: current,
     translation: row.translation === 'web' ? 'web' : 'kjv',
     font_scale: Number(row.font_scale ?? 1),
     theme: row.theme ?? 'system',
@@ -153,6 +161,7 @@ function rowToReadingLog(row: Record<string, any>): DbReadingLog {
     completed_at: row.completed_at ?? null,
     updated_at: String(row.updated_at),
     sync_state: 'synced',
+    plan_generation: Number(row.plan_generation ?? 0),
   };
 }
 

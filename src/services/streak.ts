@@ -48,6 +48,8 @@ export interface UserLike {
   last_completed_date?: string | null;
   daily_goal_count?: number;
   plan_position?: { book: number; chapter: number };
+  plan_version?: number;
+  planVersion?: number;
 }
 
 export function logsForDay(
@@ -145,6 +147,7 @@ export interface EnsureTodayResult {
     is_catchup: boolean;
     required_multiplier: number;
     status: 'pending';
+    plan_generation?: number;
   }>;
   multiplier: number;
   isCatchUp: boolean;
@@ -189,6 +192,7 @@ export function ensureToday({
         is_catchup: evaluation.isCatchUp,
         required_multiplier: evaluation.multiplier,
         status: 'pending',
+        plan_generation: user.plan_version ?? user.planVersion ?? 1,
       });
     }
     updatedUser.plan_position = position;

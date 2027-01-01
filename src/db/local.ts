@@ -7,6 +7,9 @@ export interface DbUser {
   timezone: string;
   daily_goal_count: number;
   start_ref: string;
+  startBook?: number;
+  startChapter?: number;
+  planVersion?: number;
   current_streak?: number | null;
   longest_streak?: number | null;
   plan_position: { book: number; chapter: number };
@@ -31,6 +34,7 @@ export interface DbReadingLog {
   completed_at: string | null;
   updated_at: string;
   sync_state: 'queued' | 'synced';
+  plan_generation?: number;
 }
 
 export interface DbNote {

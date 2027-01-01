@@ -8,17 +8,25 @@ import { useAuth } from '@/lib/auth-context';
 import { allBooks } from '@/services/books';
 
 type Translation = 'kjv' | 'web';
+type Theme = 'light' | 'dark' | 'system';
 
 export default function SetupPage() {
   const router = useRouter();
-  const { user, loading, updateUser } = useAuth();
+  const { user, loading, updatePlan } = useAuth();
   const books = allBooks();
+  const [editMode, setEditMode] = useState(false);
   const [goal, setGoal] = useState(1);
   const [book, setBook] = useState(0);
   const [chapter, setChapter] = useState(1);
   const [translation, setTranslation] = useState<Translation>('kjv');
+  const [fontScale, setFontScale] = useState(1);
+  const [theme, setTheme] = useState<Theme>('system');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEditMode(new URLSearchParams(window.location.search).get('edit') === '1');
+  }, []);
 
   useEffect(() => {
     if (loading) return;
@@ -27,9 +35,11 @@ export default function SetupPage() {
       return;
     }
     setGoal(user.daily_goal_count || 1);
-    setBook(user.plan_position?.book ?? 0);
-    setChapter(user.plan_position?.chapter ?? 1);
+    setBook(user.startBook ?? user.plan_position?.book ?? 0);
+    setChapter(user.startChapter ?? user.plan_position?.chapter ?? 1);
     setTranslation(user.translation as Translation);
+    setFontScale(user.font_scale);
+    setTheme((user.theme as Theme) ?? 'system');
   }, [loading, router, user]);
 
   if (loading) {
@@ -45,7 +55,9 @@ export default function SetupPage() {
 
   if (!user) return null;
 
-  if (user.onboarded_at) {
+  const showForm = editMode || !user.onboarded_at;
+
+  if (!showForm) {
     return (
       <main className="auth-shell">
         <div className="auth-card">
@@ -62,6 +74,13 @@ export default function SetupPage() {
             <BookOpen aria-hidden="true" />
             Open Today
           </Link>
+          <Link
+            href="/setup?edit=1"
+            className="btn btn--secondary btn--block"
+            style={{ marginTop: 10 }}
+          >
+            Edit setup
+          </Link>
         </div>
       </main>
     );
@@ -69,20 +88,18 @@ export default function SetupPage() {
 
   const chapterCount = books[book]?.chapters ?? 1;
 
-  async function finish(values: {
-    goal: number;
-    book: number;
-    chapter: number;
-    translation: Translation;
-  }) {
+  async function finish() {
     setSaving(true);
     setError(null);
     try {
-      await updateUser({
-        onboarded_at: new Date().toISOString(),
-        daily_goal_count: values.goal,
-        plan_position: { book: values.book, chapter: values.chapter },
-        translation: values.translation,
+      await updatePlan({
+        startBook: book,
+        startChapter: chapter,
+        dailyGoal: goal,
+        translation,
+        fontScale,
+        theme,
+        markComplete: true,
       });
       router.replace('/today');
     } catch (err) {
@@ -100,7 +117,7 @@ export default function SetupPage() {
             <Flame aria-hidden="true" size={22} />
           </span>
           <div>
-            <h1>Set up your reading</h1>
+            <h1>{editMode ? 'Update your reading' : 'Set up your reading'}</h1>
             <p>Choose a starting point and how many chapters you want each day.</p>
           </div>
         </div>
@@ -108,7 +125,7 @@ export default function SetupPage() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void finish({ goal, book, chapter, translation });
+            void finish();
           }}
         >
           <div className="setup-grid">
@@ -142,6 +159,38 @@ export default function SetupPage() {
               >
                 <option value="kjv">King James Version</option>
                 <option value="web">World English Bible</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label className="field__label" htmlFor="setup-font">
+                Font size
+              </label>
+              <select
+                id="setup-font"
+                className="select"
+                value={String(fontScale)}
+                onChange={(event) => setFontScale(Number(event.target.value))}
+              >
+                <option value="1">Small</option>
+                <option value="1.25">Medium</option>
+                <option value="1.5">Large</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label className="field__label" htmlFor="setup-theme">
+                Theme
+              </label>
+              <select
+                id="setup-theme"
+                className="select"
+                value={theme}
+                onChange={(event) => setTheme(event.target.value as Theme)}
+              >
+                <option value="system">System</option>
+                <option value="light">Light · Parchment</option>
+                <option value="dark">Dark · Obsidian</option>
               </select>
             </div>
 
@@ -189,23 +238,9 @@ export default function SetupPage() {
           </div>
 
           <div className="setup-actions">
-            <button
-              type="submit"
-              className="btn btn--primary btn--block"
-              disabled={saving}
-            >
+            <button type="submit" className="btn btn--primary btn--block" disabled={saving}>
               <Sparkles aria-hidden="true" />
-              {saving ? 'Saving…' : 'Continue to Today'}
-            </button>
-            <button
-              type="button"
-              className="btn btn--secondary btn--block"
-              disabled={saving}
-              onClick={() =>
-                void finish({ goal: 1, book: 0, chapter: 1, translation: 'kjv' })
-              }
-            >
-              Skip and start with Genesis 1
+              {saving ? 'Saving…' : user.onboarded_at ? 'Save and open Today' : 'Continue to Today'}
             </button>
           </div>
 

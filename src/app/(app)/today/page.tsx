@@ -22,8 +22,9 @@ import {
   localDateKey,
   processCompletion,
 } from '@/services/streak';
-import { advancePlan } from '@/services/books';
+import { advancePlan, refFor } from '@/services/books';
 import { ensureCompiledNote } from '@/services/learns';
+import { isCurrentGeneration, reconcilePlan } from '@/services/plan';
 import type { DbReadingLog } from '@/db/local';
 import { recordReadingLog } from '@/db/repositories';
 import TopBar from '@/components/top-bar';
@@ -59,9 +60,12 @@ export default function TodayPage() {
     setToday(todayKey);
 
     const logs = await db.reading_logs.where('user_id').equals(user.id).toArray();
+    const allToday = logs.filter((l) => l.target_date === todayKey);
+    const currentToday = allToday.filter((log) =>
+      isCurrentGeneration(log, user.planVersion ?? 1),
+    );
     setAllLogs(logs);
-    const todayLogs = logs.filter((l) => l.target_date === todayKey);
-    setLogs(todayLogs);
+    setLogs(currentToday.length ? currentToday : allToday);
 
     const ev = evaluateDay({ user, logs, today: todayKey });
     setEvaluation(ev);
@@ -88,8 +92,12 @@ export default function TodayPage() {
       }
       await updateUser(nextUser);
       const fresh = await db.reading_logs.where('user_id').equals(user.id).toArray();
+      const freshToday = fresh.filter((l) => l.target_date === todayKey);
+      const freshCurrent = freshToday.filter((log) =>
+        isCurrentGeneration(log, nextUser.planVersion ?? 1),
+      );
       setAllLogs(fresh);
-      setLogs(fresh.filter((l) => l.target_date === todayKey));
+      setLogs(freshCurrent.length ? freshCurrent : freshToday);
     }
     setLoading(false);
   }, [user, db, updateUser]);
@@ -202,6 +210,11 @@ export default function TodayPage() {
   }
 
   if (!logs.length) {
+    const startBook = user.startBook ?? user.plan_position?.book ?? 0;
+    const startChapter = user.startChapter ?? user.plan_position?.chapter ?? 1;
+    const startRef = refFor(startBook, startChapter);
+    const goal = user.daily_goal_count || 1;
+
     return (
       <div className="app-shell">
         <TopBar title="Today" subtitle="Begin your daily reading rhythm" />
@@ -210,7 +223,7 @@ export default function TodayPage() {
             <div className="streak-badge" aria-hidden="true"><Flame /></div>
             <div className="streak-hero__titles">
               <h1>Your day is ready</h1>
-              <p>Choose how many chapters you want to read today.</p>
+              <p>Start with {startRef} and read {goal} {goal === 1 ? 'chapter' : 'chapters'} today.</p>
             </div>
             <div className="streak-hero__score">
               <strong>0</strong>
@@ -220,28 +233,23 @@ export default function TodayPage() {
         </section>
 
         <section className="card card__body" style={{ marginTop: 16 }}>
-          <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 4 }}>Daily goal</h2>
+          <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 4 }}>Daily plan</h2>
           <p className="small muted" style={{ marginBottom: 14 }}>
-            You can change this any time in Settings.
+            Current start: {startRef} · {goal} {goal === 1 ? 'chapter' : 'chapters'} per day.
+            You can change this in Settings.
           </p>
-          <div className="chip-row" style={{ marginBottom: 16 }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                className={`btn btn--sm ${user.daily_goal_count === n ? 'btn--primary' : 'btn--secondary'}`}
-                onClick={async () => {
-                  await updateUser({ daily_goal_count: n, plan_position: { book: 0, chapter: 1 } });
-                  await refresh();
-                }}
-              >
-                {n} {n === 1 ? 'chapter' : 'chapters'}
-              </button>
-            ))}
-          </div>
           <button
             className="btn btn--primary btn--block"
             onClick={async () => {
-              await updateUser({ plan_position: { book: 0, chapter: 1 } });
+              const next = await reconcilePlan(
+                db,
+                {
+                  ...user,
+                  plan_position: { book: startBook, chapter: startChapter },
+                },
+                { today, startOverride: true },
+              );
+              await updateUser(next);
               await refresh();
             }}
           >
