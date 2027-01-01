@@ -1,0 +1,9 @@
+﻿* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: var(--color-bg, #faf7f2); color: var(--color-text, #2b241c); }
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}

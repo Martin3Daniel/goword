@@ -1,0 +1,9 @@
+:root{
+ --bg-parchment:#FAF6F0;--bg-surface:#FFFFFF;--bg-subtle:#F3ECE2;--border-sand:#D9C8B4;
+ --brand-brown:#6D4428;--brand-chocolate:#4A2E1B;--ink-espresso:#2B1E16;--ink-muted:#6B5344;
+ --alert-terracotta:#8C3B24;--alert-tint:#F4E6D4;--strike-filler:#9E6B5A;
+ --font-serif:Georgia,Times,"Times New Roman",serif;--font-sans:system-ui,-apple-system,sans-serif;
+ --fs-title:22px;--fs-h2:18px;--fs-body:16px;--fs-ui:14px;--fs-cap:12px;
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--r1:4px;--r2:8px;
+ color-scheme:light;
+}
