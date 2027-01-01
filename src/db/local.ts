@@ -39,6 +39,8 @@ export interface DbNote {
   raw_transcript: string | null;
   filtered_text: string;
   book_chapter_ref: string | null;
+  book?: string | null;
+  chapter?: number | null;
   batch_id: string | null;
   task_date: string | null;
   batch_range: string | null;

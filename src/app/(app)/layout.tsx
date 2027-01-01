@@ -1,7 +1,14 @@
-﻿export default function AppLayout({ children }: { children: React.ReactNode }) {
+﻿'use client';
+
+import { useAuth } from '@/lib/auth-context';
+import { ThemeSync } from '@/components/theme-sync';
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
   return (
-    <div style={{ maxWidth: 680, margin: "0 auto", minHeight: "100vh", paddingBottom: 90 }}>
+    <>
+      <ThemeSync theme={user?.theme} />
       <main>{children}</main>
-    </div>
+    </>
   );
 }

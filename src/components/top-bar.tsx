@@ -1,26 +1,40 @@
 'use client';
 
-export default function TopBar({ title }: { title: string }) {
+import Link from 'next/link';
+import { ArrowLeft, Sparkles } from 'lucide-react';
+
+interface TopBarProps {
+  title: string;
+  subtitle?: string;
+  backHref?: string;
+  action?: React.ReactNode;
+}
+
+export default function TopBar({ title, subtitle, backHref, action }: TopBarProps) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '12px 16px',
-        borderBottom: '1px solid var(--border, #ddd)',
-        background: 'var(--card, #fff)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 40,
-      }}
-    >
-      <span style={{ fontWeight: 700, fontSize: 18, letterSpacing: '-0.5px', color: 'var(--accent, #8b4513)' }}>
-        GoWord
-      </span>
-      <span style={{ fontSize: 14, color: 'var(--muted-foreground, #666)', fontWeight: 600 }}>
-        {title}
-      </span>
-    </div>
+    <header className="topbar">
+      {backHref ? (
+        <Link
+          href={backHref}
+          aria-label="Go back"
+          className="btn btn--ghost btn--icon"
+          style={{ minWidth: 44, padding: '8px 10px' }}
+        >
+          <ArrowLeft aria-hidden="true" />
+        </Link>
+      ) : (
+        <Link href="/today" aria-label="Go to Today" className="topbar__brand">
+          <Sparkles aria-hidden="true" size={18} style={{ color: 'var(--accent)' }} />
+          <span style={{ fontWeight: 800, letterSpacing: '-0.02em' }}>GoWord</span>
+        </Link>
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="topbar__title" style={{ fontSize: 18 }}>
+          {title}
+        </div>
+        {subtitle ? <div className="topbar__subtitle">{subtitle}</div> : null}
+      </div>
+      {action}
+    </header>
   );
 }
