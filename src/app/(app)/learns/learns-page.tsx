@@ -1,20 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   Mic,
   MicOff,
-  Copy,
   Edit3,
-  Trash2,
   Sparkles,
   BookOpen,
   Check,
   RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { useSpeechDictation } from '@/lib/use-speech-dictation';
 import { deleteNote, recordNote, updateNote } from '@/db/repositories';
 import { localDateKey } from '@/services/streak';
 import { filterTranscript } from '@/services/voiceFilter';
@@ -47,18 +46,19 @@ export default function LearnsPage() {
   const [selected, setSelected] = useState('batch');
   const [mode, setMode] = useState<Mode>('type');
   const [text, setText] = useState('');
-  const [rawTranscript, setRawTranscript] = useState('');
-  const [notes, setNotes] = useState<DbNote[]>([]);
   const [groups, setGroups] = useState<BatchGroup[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
-  const [recording, setRecording] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const recognitionRef = useRef<any>(null);
+  const speech = useSpeechDictation();
+  const transcript = speech.transcript;
+  const resetSpeech = speech.reset;
+  const isListening = speech.status === 'listening';
+  const isPaused = speech.status === 'paused';
 
   const load = useCallback(async () => {
     if (!user || !db) return;
@@ -79,7 +79,6 @@ export default function LearnsPage() {
     setBatchRange(range);
 
     const allNotes = await db.notes.where('user_id').equals(user.id).toArray();
-    setNotes(allNotes);
 
     // Compile (or refresh) every batch that has individual Learns.
     const byBatch = new Map<string, DbNote[]>();
@@ -100,7 +99,6 @@ export default function LearnsPage() {
     }
 
     const refreshed = await db.notes.where('user_id').equals(user.id).toArray();
-    setNotes(refreshed);
     setGroups(groupLearnsByBatch(refreshed));
     setLoading(false);
   }, [user, db]);
@@ -169,14 +167,14 @@ export default function LearnsPage() {
       };
 
       await recordNote(db, note);
+      if (inputMode === 'voice') resetSpeech();
       setText('');
-      setRawTranscript('');
       await load();
       void syncNow();
       setSaving(false);
       setNotice('Learn saved and linked to its chapter or batch.');
     },
-    [user, db, selected, todayLogs, batchRange, today, load],
+    [user, db, selected, todayLogs, batchRange, today, load, resetSpeech, syncNow],
   );
 
   const handleSave = useCallback(() => {
@@ -185,9 +183,9 @@ export default function LearnsPage() {
   }, [save, text]);
 
   const handleVoiceSave = useCallback(() => {
-    const cleaned = filterTranscript(rawTranscript).filtered;
-    void save(rawTranscript, cleaned, 'voice');
-  }, [save, rawTranscript]);
+    const cleaned = filterTranscript(transcript).filtered;
+    void save(null, cleaned, 'voice');
+  }, [save, transcript]);
 
   const handleDelete = useCallback(
     async (note: DbNote) => {
@@ -198,7 +196,7 @@ export default function LearnsPage() {
       await load();
       void syncNow();
     },
-    [user, db, load],
+    [user, db, load, syncNow],
   );
 
   const handleEditSave = useCallback(async () => {
@@ -212,7 +210,7 @@ export default function LearnsPage() {
       setEditingId(null);
       setEditText('');
     }
-  }, [db, editingId, editText, load]);
+  }, [db, editingId, editText, load, syncNow, user]);
 
   const toggleExpand = useCallback((id: string) => {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -227,39 +225,6 @@ export default function LearnsPage() {
   const handleCopy = useCallback(async (text: string) => {
     const ok = await copyText(text);
     setNotice(ok ? 'Copied to clipboard.' : 'Could not copy. Select and copy manually.');
-  }, []);
-
-  const speechSupported =
-    typeof window !== 'undefined' &&
-    !!(
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition
-    );
-
-  const startRecording = useCallback(() => {
-    const SR =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) return;
-    recognitionRef.current = new SR();
-    recognitionRef.current.continuous = true;
-    recognitionRef.current.interimResults = true;
-    recognitionRef.current.lang = 'en-US';
-    recognitionRef.current.onresult = (event: any) => {
-      let transcript = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
-      }
-      setRawTranscript(transcript);
-    };
-    recognitionRef.current.onend = () => setRecording(false);
-    recognitionRef.current.onerror = () => setRecording(false);
-    recognitionRef.current.start();
-    setRecording(true);
-  }, []);
-
-  const stopRecording = useCallback(() => {
-    recognitionRef.current?.stop();
-    setRecording(false);
   }, []);
 
   const visibleGroups = batchParam
@@ -352,10 +317,10 @@ export default function LearnsPage() {
             className="segmented__btn"
             aria-pressed={mode === 'voice'}
             onClick={() => setMode('voice')}
-            disabled={!speechSupported}
+            disabled={!speech.supported}
           >
-            {recording ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
-            {recording ? 'Recording…' : 'Voice'}
+            {isListening || isPaused ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
+            {isListening ? 'Recording…' : isPaused ? 'Paused' : 'Voice'}
           </button>
         </div>
 
@@ -386,39 +351,90 @@ export default function LearnsPage() {
           </>
         ) : (
           <>
-            <div className={`notice${recording ? ' is-recording' : ''}`} style={{ marginBottom: 12 }}>
+            <div
+              className={`notice${isListening ? ' is-recording' : ''}${isPaused ? ' is-paused' : ''}`}
+              style={{ marginBottom: 12 }}
+              role={speech.error ? 'alert' : 'status'}
+              aria-live="polite"
+            >
               <Mic aria-hidden="true" size={18} />
               <span>
-                {recording
-                  ? 'Recording — tap Stop when finished.'
-                  : 'Tap record, speak your reflection, then save.'}
+                {isListening
+                  ? 'Listening… tap Pause to keep what you’ve said.'
+                  : isPaused
+                    ? 'Paused — your transcript is kept. Resume or edit it below.'
+                    : speech.error
+                      ? speech.error
+                      : !speech.supported
+                        ? 'Speech recognition isn’t available on this device or browser. Use Type, or enable a recognition service.'
+                        : 'Tap record, speak your reflection, then save. You can edit or undo the transcript before saving.'}
               </span>
-              <button
-                className="btn btn--secondary btn--sm"
-                style={{ marginLeft: 'auto', minHeight: 38 }}
-                onClick={recording ? stopRecording : startRecording}
-                disabled={!speechSupported}
-              >
-                {recording ? 'Stop' : 'Record'}
-              </button>
+              <div className="row" style={{ gap: 8 }}>
+                {isListening ? (
+                  <>
+                    <button
+                      className="btn btn--secondary btn--sm"
+                      style={{ minHeight: 38 }}
+                      onClick={speech.pause}
+                    >
+                      Pause
+                    </button>
+                    <button
+                      className="btn btn--primary btn--sm"
+                      style={{ minHeight: 38 }}
+                      onClick={speech.stop}
+                    >
+                      Stop
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="btn btn--primary btn--sm"
+                    style={{ minHeight: 38 }}
+                    onClick={isPaused ? speech.resume : speech.start}
+                    disabled={!speech.supported}
+                  >
+                    {isPaused ? 'Resume' : speech.error ? 'Try again' : 'Record'}
+                  </button>
+                )}
+              </div>
             </div>
-            {rawTranscript ? (
+            {transcript ? (
               <>
                 <label className="field__label" htmlFor="learn-voice">
-                  Transcript
+                  Transcript (editable)
                 </label>
                 <textarea
                   id="learn-voice"
                   className="textarea"
-                  value={rawTranscript}
-                  onChange={(e) => setRawTranscript(e.target.value)}
+                  value={transcript}
+                  onChange={(e) => speech.setManualTranscript(e.target.value)}
                   rows={4}
                 />
+                <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                  <button
+                    className="btn btn--secondary btn--sm"
+                    style={{ minHeight: 36 }}
+                    onClick={speech.undo}
+                    disabled={isListening || !transcript}
+                  >
+                    Undo
+                  </button>
+                  <button
+                    className="btn btn--ghost btn--sm"
+                    style={{ minHeight: 36 }}
+                    onClick={speech.clear}
+                    disabled={isListening || !transcript}
+                  >
+                    Clear
+                  </button>
+                  <span className="small muted">Undo restores the previous transcript.</span>
+                </div>
                 <button
                   className="btn btn--primary btn--block"
                   style={{ marginTop: 10 }}
                   onClick={handleVoiceSave}
-                  disabled={saving || !rawTranscript.trim()}
+                  disabled={saving || !transcript.trim()}
                 >
                   {saving ? 'Saving…' : 'Save Learn'}
                 </button>

@@ -23,6 +23,8 @@
   --radius: 20px;
   --radius-sm: 12px;
   --radius-pill: 999px;
+--font-jakarta: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-literata: 'Literata', Georgia, 'Times New Roman', serif;
   --font-sans: var(--font-jakarta, system-ui, -apple-system, 'Segoe UI', sans-serif);
   --font-serif: var(--font-literata, Georgia, 'Times New Roman', serif);
   --nav-h: 76px;

@@ -1,26 +1,12 @@
 ﻿import type { Metadata } from 'next';
-import { Literata, Plus_Jakarta_Sans } from 'next/font/google';
 import { AuthProvider } from '@/lib/auth-context';
 import ThemeInit from '@/components/theme-init';
 import ServiceWorkerRegister from '@/components/service-worker-register';
 import OtaUpdateManager from '@/components/ota-update-manager';
 import NativeAuthBridge from '@/components/native-auth-bridge';
 import AppDownloadBanner from '@/components/app-download-banner';
+import './fonts.css';
 import './globals.css';
-
-const sans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-jakarta',
-  display: 'swap',
-  weight: ['500', '600', '700', '800'],
-});
-
-const serif = Literata({
-  subsets: ['latin'],
-  variable: '--font-literata',
-  display: 'swap',
-  weight: ['400', '700'],
-});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://goword-4.vercel.app';
 
@@ -74,7 +60,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="en" data-theme="light">
       <body>
         <ThemeInit />
         <AuthProvider>{children}</AuthProvider>
