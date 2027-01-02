@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.goword.app',
   appName: 'GoWord',
-  webDir: 'dist',
+  webDir: 'android-assets',
   plugins: {
     CapacitorUpdater: {
       autoUpdate: 'off',

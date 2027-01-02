@@ -17,6 +17,7 @@
 /.next/
 /out/
 /dist/
+/android-assets/
 
 # production
 /build

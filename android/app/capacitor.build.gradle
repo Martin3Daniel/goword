@@ -8,6 +8,8 @@ android {
 }
 
 dependencies {
+    implementation project(':capacitor-app')
+    implementation project(':capawesome-capacitor-google-sign-in')
     implementation project(':capgo-capacitor-updater')
 
 }

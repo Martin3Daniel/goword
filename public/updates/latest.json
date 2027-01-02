@@ -1,8 +1,8 @@
 {
-  "version": "1.0.1",
-  "url": "/updates/bundle-1.0.1.zip",
-  "checksum": "e08db45eec388ee65d8b7d9ad84a0f3cf2cc2ccb914413033ec3d88d2ac2642a",
-  "size": 33187530,
-  "releasedAt": "2027-01-01T17:31:36.005Z",
-  "notes": "GoWord 1.0.1"
+  "version": "1.0.4",
+  "url": "/updates/bundle-1.0.4.zip",
+  "checksum": "8d5a454129b33e89d623121f9cd27f6a1d0109687d2b9e18fe65d2be75596bfe",
+  "size": 13360968,
+  "releasedAt": "2027-01-01T22:28:52.997Z",
+  "notes": "GoWord 1.0.4"
 }

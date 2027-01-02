@@ -4,6 +4,8 @@ import { AuthProvider } from '@/lib/auth-context';
 import ThemeInit from '@/components/theme-init';
 import ServiceWorkerRegister from '@/components/service-worker-register';
 import OtaUpdateManager from '@/components/ota-update-manager';
+import NativeAuthBridge from '@/components/native-auth-bridge';
+import AppDownloadBanner from '@/components/app-download-banner';
 import './globals.css';
 
 const sans = Plus_Jakarta_Sans({
@@ -78,6 +80,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>{children}</AuthProvider>
         <ServiceWorkerRegister />
         <OtaUpdateManager />
+        <NativeAuthBridge />
+        <AppDownloadBanner />
       </body>
     </html>
   );

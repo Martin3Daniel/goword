@@ -36,8 +36,10 @@ async function walk(directory) {
   const files = [];
   for (const entry of entries) {
     const full = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...(await walk(full)));
-    else if (entry.isFile()) files.push(full);
+    if (entry.isDirectory()) {
+      if (entry.name === 'downloads' || entry.name === 'updates') continue;
+      files.push(...(await walk(full)));
+    } else if (entry.isFile()) files.push(full);
   }
   return files;
 }

@@ -6,6 +6,12 @@ import { useRouter } from 'next/navigation';
 import { Chrome, Loader2, Mail, ArrowLeft, RotateCcw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/auth-context';
+import {
+  ensureNativeGoogleReady,
+  isGoogleSignInCanceled,
+  isNativePlatform,
+  signInWithGoogleNative,
+} from '@/lib/google-native';
 
 type Status = 'idle' | 'sending' | 'sent' | 'verifying' | 'error';
 
@@ -116,6 +122,14 @@ export default function LoginPage() {
     setGoogleLoading(true);
     try {
       if (!navigator.onLine) throw new Error('offline');
+
+      if (isNativePlatform()) {
+        await ensureNativeGoogleReady();
+        await signInWithGoogleNative();
+        setGoogleLoading(false);
+        return;
+      }
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: `${window.location.origin}/auth/callback?next=/setup` },
@@ -127,12 +141,17 @@ export default function LoginPage() {
       }
     } catch (err) {
       setGoogleLoading(false);
-      setStatus('error');
-      setError(
-        err instanceof Error && err.message === 'offline'
-          ? 'You are offline. Connect to the internet to sign in with Google.'
-          : 'Google sign-in was cancelled or could not start. Try again or use an email code.',
-      );
+      if (err instanceof Error && err.message === 'offline') {
+        setError('You are offline. Connect to the internet to sign in with Google.');
+      } else if (isGoogleSignInCanceled(err)) {
+        setError('Google sign-in was cancelled. Try again or use an email code.');
+      } else {
+        setError(
+          err instanceof Error
+            ? messageForError(err.message, 'Google sign-in was cancelled or could not start. Try again or use an email code.')
+            : 'Google sign-in was cancelled or could not start. Try again or use an email code.',
+        );
+      }
     }
   }
 

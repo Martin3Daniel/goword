@@ -9,13 +9,15 @@
     "ota": "npm run build:static && node scripts/publish-ota.mjs",
     "ota:pack": "node scripts/publish-ota.mjs",
     "cap:add": "npx cap add android",
-    "cap:sync": "npx cap sync android",
+    "cap:sync": "node scripts/build-android-assets.mjs && node node_modules/@capacitor/cli/bin/capacitor sync android",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
+    "@capawesome/capacitor-google-sign-in": "^9.1.0",
     "@capgo/capacitor-updater": "^9.1.9",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
